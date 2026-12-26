@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PlumeNote</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%234a3df0'/%3E%3Cstop offset='1' stop-color='%23ff9a4a'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' d='M29 2C15 3 7 12 7 23l9-2c-1-1 2-2 6-3-1-1 1-2 4-4-1 0 0-2 2-5 1-3 1-5 1-7z'/%3E%3Cpath stroke='%23e8862a' stroke-width='2.5' stroke-linecap='round' d='M3 30 19 12'/%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--g:linear-gradient(120deg,#b44fd8,#4a3df0);--glass:#ffffffb8;--ink:#202033;--line:#fff9}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:14px "Segoe UI",system-ui,sans-serif;color:var(--ink);background:radial-gradient(at 15% 10%,#e9c6f5,transparent 55%),radial-gradient(at 85% 90%,#8fb8ff,transparent 55%),#b9b6ee}
+header,#bar,#emo{background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 8px 30px #3a2a8a22;border-radius:16px}
+header,#bar{margin:8px 10px 0;padding:7px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+b.logo{font-size:22px;background:var(--g);-webkit-background-clip:text;color:transparent;margin-right:auto}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:7px 11px;background:#fff9;cursor:pointer;color:inherit}
+button:hover,.btn:hover{background:#fff}
+button.on{background:#dcd3ff;color:#3b22c9;font-weight:600}
+.main{background:var(--g)!important;color:#fff;font-weight:600}
+input[type=range]{width:90px;accent-color:#6a46e8}
+input[type=color]{width:34px;height:32px;border:0;background:none;padding:0}
+input[type=color]::-webkit-color-swatch-wrapper{padding:2px}input[type=color]::-webkit-color-swatch{border-radius:10px;border:1px solid #fff}input[type=color]::-moz-color-swatch{border-radius:10px}
+.hand canvas,.hand #view{cursor:grab!important}#view{min-width:0}#info{position:fixed;right:14px;top:60px;z-index:10;padding:14px;border-radius:14px;background:#fff;box-shadow:0 8px 30px #3a2a8a55}
+#view{flex:1;overflow:auto;padding:16px;overscroll-behavior:contain}
+.page{position:relative;margin:0 auto 18px;background:#fff;border-radius:8px;box-shadow:0 10px 34px #2a1a6a40}
+.page img,.page canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.page canvas{touch-action:none;cursor:crosshair}
+.page small{position:absolute;left:4px;top:-15px;color:#3b2c80;font-size:11px}
+#empty{text-align:center;margin-top:18vh;font-size:18px;color:#3b2c80}
+#emo{position:fixed;right:14px;top:125px;width:270px;padding:10px;z-index:5}
+#emo input{width:100%;padding:8px;border-radius:9px;border:1px solid #cbc3f5;font:inherit}
+#grid{max-height:230px;overflow:auto;margin-top:6px}
+#grid button{font-size:23px;padding:4px 6px;background:none}
+#cur{position:fixed;pointer-events:none;border:1.5px solid #6a46e8;border-radius:50%;transform:translate(-50%,-50%);z-index:9;display:none;background:#ffffff66}
+.tx{position:absolute;z-index:3;outline:1px dashed #6a46e8;background:#fff9;min-width:40px;white-space:pre;line-height:1.25;font-family:"Segoe UI",system-ui,sans-serif}.tx div{min-height:1.25em}
+[hidden]{display:none!important}
+</style></head><body>
+<header><b class="logo">✒️ PlumeNote</b>
+<label class="btn main">＋ Importer des images<input id="file" type="file" multiple accept="image/*,.heic,.heif" hidden></label>
+<span data-i="1"></span><input id="zoom" type="range" min="20" max="300" value="70">
+<span data-i="2"></span><input id="q" type="range" min="20" max="95" value="70"><output id="qo">70 %</output>
+<select id="max"><option value="1200">Léger (1200 px)</option><option value="1600" selected>Moyen (1600 px)</option><option value="2400">Haute (2400 px)</option></select>
+<button id="pdf" class="main"></button><select id="lang"><option value="en">English</option><option value="fr">Français</option><option value="ru">Русский</option><option value="uk">Українська</option></select><button id="ib">ℹ️</button></header>
+<div id="bar">
+<button data-t="pen" class="on">🖌️ Pinceau</button><button data-t="erase">🧽 Gomme</button><button data-t="text">🔤 Texte</button><button data-t="move">✋ Déplacer</button>
+<button data-t="ellipse">⭕ Cercle</button><button data-t="arrow">↗️ Flèche</button><button data-t="rect">▭ Rectangle</button><button data-t="line">╱ Ligne</button><button data-t="emoji">😊 Emoji</button>
+<input id="color" type="color" value="#e5232b" title="Couleur">
+<span data-i="16"></span><input id="size" type="range" min="1" max="60" value="6"><output id="so">6</output>
+<button id="un" title="Ctrl+Z">↶</button><button id="re" title="Ctrl+Y">↷</button><span id="fmt" hidden><button id="bB"><b>B</b></button> <button id="bI"><i>I</i></button> <button id="bU"><u>U</u></button></span></div>
+<div id="view"><div id="empty">🖼️<br>Importez ou glissez vos images ici<br><small>HEIC, JPG, PNG, WebP… classées par nom de fichier</small></div><div id="pages"></div></div>
+<div id="emo" hidden><input id="es" placeholder="Chercher : lol, плачу, cœur…"><div id="grid"></div></div>
+<div id="cur"></div>
+<div id="info" hidden><b>PlumeNote</b><br>Idea by Adrian Margolin</div>
+<script>
+const $=id=>document.getElementById(id),pages=[];
+let tool='pen',emoji='😂',undo=[],redo=[],sel=[],page=null,clip=[],editor=null,dirty=false;
+
+/* Import */
+let heic;
+const loadHeic=()=>heic||=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/heic-to@1.1.14/dist/iife/heic-to.js';s.onload=ok;s.onerror=()=>{heic=null;ko()};document.head.append(s)});
+async function add(files){
+  const failed=[];
+  for(const f of [...files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))){
+    try{
+      let blob=f;
+      if(/\.hei[cf]$/i.test(f.name)||/hei[cf]/.test(f.type)){
+        try{await createImageBitmap(f)}catch{await loadHeic();blob=await HeicTo({blob:f,type:'image/jpeg',quality:.92})}
+      }
+      const bm=await createImageBitmap(blob),k=Math.min(1,2400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+      c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);bm.close();
+      const url=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/jpeg',.92)));
+      makePage(f.name,url,c.width,c.height);
+    }catch(e){failed.push(f.name)}
+  }
+  pages.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  pages.forEach(p=>$('pages').append(p.el));
+  $('empty').hidden=!!pages.length;
+  if(failed.length){$('empty').hidden=false;$('empty').textContent='Impossible de lire : '+failed.join(', ')}
+}
+const io=new IntersectionObserver(es=>es.forEach(e=>{const p=e.target.p;if(e.isIntersecting){p.cv.width=p.w;p.cv.height=p.h;p.live=true;draw(p)}else{p.live=false;p.cv.width=p.cv.height=0}}),{root:$('view'),rootMargin:'600px'});
+function makePage(name,url,w,h){
+  const el=document.createElement('div');el.className='page';
+  el.innerHTML='<img decoding="async" loading="lazy"><canvas width="0" height="0"></canvas><small></small>';
+  const p={name,url,w,h,el,cv:el.children[1],objs:[]};el.p=p;el.children[0].src=url;el.children[2].textContent=name;
+  pages.push(p);size(p);$('pages').append(el);io.observe(el);bind(p);dirty=true;
+}
+function size(p){const w=Math.min(p.w,1000)*$('zoom').value/100;p.el.style.width=w+'px';p.el.style.height=w*p.h/p.w+'px'}
+$('zoom').oninput=()=>pages.forEach(size);
+$('file').onchange=e=>{add(e.target.files);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();add(e.dataTransfer.files)});
+
+/* Rendu */
+const font=o=>`${o.I?'italic ':''}${o.B?'bold ':''}${o.s}px "Segoe UI",system-ui,sans-serif`;
+function seg(x,o,i){ // segment lissé jusqu'au point i
+  const P=o.pts,a=P[Math.max(i-2,0)],b=P[Math.max(i-1,0)],c=P[i];
+  x.lineWidth=o.s*(b[2]+c[2])/2;x.beginPath();
+  x.moveTo((a[0]+b[0])/2,(a[1]+b[1])/2);x.quadraticCurveTo(b[0],b[1],(b[0]+c[0])/2,(b[1]+c[1])/2);
+  if(i==P.length-1&&o.done)x.lineTo(c[0],c[1]);x.stroke();
+}
+function paint(x,o){
+  x.save();x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle=o.c;x.lineWidth=o.s;
+  if(o.t=='erase')x.globalCompositeOperation='destination-out';
+  const [a,b]=o.pts;
+  if(o.t=='pen'||o.t=='erase')o.pts.forEach((_,i)=>seg(x,o,i));
+  else if(o.t=='text'||o.t=='emoji'){
+    x.textBaseline='top';
+    if(o==editor?.old){x.restore();return}
+    (o.lines||[[{v:o.v}]]).forEach((l,i)=>{let X=a[0];const y=a[1]+i*o.s*1.25;for(const r of l){x.font=font({...r,s:o.s});const w=x.measureText(r.v).width;x.fillText(r.v,X,y);if(r.U)x.fillRect(X,y+o.s*1.08,w,Math.max(1,o.s/14));X+=w}});
+  }else{
+    x.beginPath();
+    if(o.t=='rect')x.rect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+    else if(o.t=='ellipse')x.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2,Math.abs(b[1]-a[1])/2,0,0,7);
+    else{x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);
+      if(o.t=='arrow'){const g=Math.atan2(b[1]-a[1],b[0]-a[0]),L=o.s*4;for(const d of[-.5,.5]){x.moveTo(b[0],b[1]);x.lineTo(b[0]-L*Math.cos(g+d),b[1]-L*Math.sin(g+d))}}}
+    x.stroke();
+  }
+  x.restore();
+}
+function box(o){
+  const X=o.pts.map(p=>p[0]),Y=o.pts.map(p=>p[1]);let r=[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)];
+  if(o.v){const x=document.createElement('canvas').getContext('2d'),L=o.lines||[[{v:o.v}]];r[2]=r[0]+Math.max(...L.map(l=>l.reduce((w,q)=>(x.font=font({...q,s:o.s}),w+x.measureText(q.v).width),0)));r[3]=r[1]+L.length*o.s*1.25}
+  return r;
+}
+function draw(p){
+  if(!p.live)return;const x=p.cv.getContext('2d');x.clearRect(0,0,p.w,p.h);p.objs.forEach(o=>paint(x,o));
+  x.save();x.setLineDash([8,6]);x.lineWidth=2;x.strokeStyle='#6a46e8';
+  sel.forEach(o=>{if(p.objs.includes(o)){const r=box(o);x.strokeRect(r[0]-6,r[1]-6,r[2]-r[0]+12,r[3]-r[1]+12)}});x.restore();
+}
+function commit(p,before){undo.push({p,before,after:p.objs.slice()});redo=[];dirty=true}
+function history(from,to,key){const h=from.pop();if(!h)return;h.p.objs=h[key].slice();to.push(h);sel=[];draw(h.p)}
+$('un').onclick=()=>history(undo,redo,'before');$('re').onclick=()=>history(redo,undo,'after');
+
+/* Pointeur */
+const hitAt=(p,a,k)=>[...p.objs].reverse().find(o=>{if(o.t=='erase')return 0;const r=box(o),m=10*k;return a[0]>r[0]-m&&a[0]<r[2]+m&&a[1]>r[1]-m&&a[1]<r[3]+m});
+function pan(e){const v=$('view'),X=e.clientX,Y=e.clientY,l=v.scrollLeft,t=v.scrollTop;return q=>{v.scrollLeft=l+X-q.clientX;v.scrollTop=t+Y-q.clientY}}
+$('view').onpointerdown=e=>{if(tool!='move'||e.target.tagName=='CANVAS')return;const m=pan(e),v=$('view');v.setPointerCapture(e.pointerId);v.onpointermove=m;v.onpointerup=v.onpointercancel=()=>v.onpointermove=null};
+function bind(p){
+  const cv=p.cv;
+  const pos=e=>{const r=cv.getBoundingClientRect(),pr=e.pointerType=='pen'?.2+1.6*e.pressure:1;return[(e.clientX-r.left)*p.w/r.width,(e.clientY-r.top)*p.h/r.height,pr]};
+  cv.onpointerdown=e=>{
+    if(e.button>0&&e.button!=5)return;e.preventDefault();page=p;
+    if(editor){close();if(tool=='text'){const h=hitAt(p,pos(e),p.w/cv.getBoundingClientRect().width);if(h?.t=='text')write(p,h.pts[0],h);return}}
+    const k=p.w/cv.getBoundingClientRect().width,a=pos(e),x=cv.getContext('2d'),before=p.objs.slice(),
+      t=(e.buttons&32)?'erase':tool,c=$('color').value,s=+$('size').value*k;
+    if(t=='text'){const h=hitAt(p,a,k);return h?.t=='text'?write(p,h.pts[0],h):write(p,a)}
+    if(t=='emoji'){const v=(+$('size').value*4+20)*k;p.objs.push({t,c,s:v,v:emoji,pts:[[a[0]-v/2,a[1]-v/2,1]]});commit(p,before);return draw(p)}
+    cv.setPointerCapture(e.pointerId);
+    let move,end;
+    if(t=='move'){
+      const hit=hitAt(p,a,k);
+      if(!sel.includes(hit))sel=hit?[hit]:[];draw(p);
+      if(!hit){const m=pan(e);cv.onpointermove=m;cv.onpointerup=cv.onpointercancel=()=>{cv.onpointermove=cursor;cv.onpointerup=cv.onpointercancel=null};return}
+      const start=sel.slice(),ids=start.map(o=>before.indexOf(o));let moved=false;
+      move=ev=>{const b=pos(ev),dx=b[0]-a[0],dy=b[1]-a[1];moved=true;sel=start.map((o,j)=>{const n={...o,pts:o.pts.map(q=>[q[0]+dx,q[1]+dy,q[2]])};p.objs[ids[j]]=n;return n});draw(p)};
+      end=()=>moved&&commit(p,before);
+    }else if(t=='pen'||t=='erase'){
+      sel=[];const o={t,c,s:t=='erase'?s*3:s,pts:[t=='erase'?[a[0],a[1],1]:a]};p.objs.push(o);
+      const live=()=>{x.save();x.lineCap=x.lineJoin='round';x.strokeStyle=o.c;if(t=='erase')x.globalCompositeOperation='destination-out';seg(x,o,o.pts.length-1);x.restore()};
+      live();
+      move=ev=>{for(const c of ev.getCoalescedEvents?.().length?ev.getCoalescedEvents():[ev]){const q=pos(c);if(t=='erase')q[2]=1;o.pts.push(q);live()}};
+      end=()=>{o.done=true;live();commit(p,before)};
+    }else{
+      sel=[];draw(p);const snap=document.createElement('canvas');snap.width=p.w;snap.height=p.h;snap.getContext('2d').drawImage(cv,0,0);
+      let o;move=ev=>{o={t,c,s,pts:[a,pos(ev)]};x.clearRect(0,0,p.w,p.h);x.drawImage(snap,0,0);paint(x,o)};
+      end=()=>{if(o){p.objs.push(o);commit(p,before)}};
+    }
+    cv.onpointermove=ev=>{cursor(ev);move(ev)};
+    cv.onpointerup=cv.onpointercancel=()=>{end();cv.onpointermove=cursor;cv.onpointerup=cv.onpointercancel=null};
+  };
+  cv.onpointermove=cursor;cv.onpointerleave=()=>$('cur').style.display='none';
+}
+function cursor(e){
+  const c=$('cur'),er=tool=='erase'||e.buttons&32,d=+$('size').value*(er?3:1);
+  if(!er&&tool!='pen'){c.style.display='none';return}
+  Object.assign(c.style,{display:'block',left:e.clientX+'px',top:e.clientY+'px',width:Math.max(d,4)+'px',height:Math.max(d,4)+'px'});
+  
+}
+function read(root){const L=[[]];(function walk(n){for(const c of n.childNodes){if(c.nodeType==3){const st=getComputedStyle(n);c.data.split('\n').forEach((v,i)=>{if(i)L.push([]);if(v)L.at(-1).push({v,B:+st.fontWeight>=600,I:st.fontStyle=='italic',U:!!n.closest('u')})})}else if(c.nodeName=='BR'){if(c.nextSibling)L.push([])}else{if(/^(DIV|P)$/.test(c.nodeName)&&c.previousSibling)L.push([]);walk(c)}}})(root);return L}
+function write(p,a,old){
+  const el=document.createElement('div'),k=p.w/p.cv.getBoundingClientRect().width;el.className='tx';el.contentEditable=true;
+  editor={p,a,old,el,k,s:old?old.s:(+$('size').value*3+12)*k,c:old?old.c:$('color').value};
+  for(const line of old?.lines||[]){const d=document.createElement('div');for(const r of line){let n=document.createTextNode(r.v);for(const t of['B','I','U'])if(r[t]){const w=document.createElement(t);w.append(n);n=w}d.append(n)}if(!line.length)d.append(document.createElement('br'));el.append(d)}
+  Object.assign(el.style,{left:a[0]/p.w*100+'%',top:a[1]/p.h*100+'%',fontSize:editor.s/k+'px',color:editor.c});
+  el.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
+  p.el.append(el);sel=[];draw(p);$('fmt').hidden=false;
+  setTimeout(()=>{el.focus();const g=getSelection();g.selectAllChildren(el);g.collapseToEnd()});
+}
+function close(){
+  if(!editor)return;const{p,a,old,el,s,c}=editor,lines=read(el),v=lines.map(l=>l.map(r=>r.v).join('')).join('\n'),before=p.objs.slice(),i=p.objs.indexOf(old),n={t:'text',c,s,v,lines,pts:[[a[0],a[1],1]]};
+  editor=null;el.remove();$('fmt').hidden=true;
+  const same=old&&old.c==c&&old.s==s&&JSON.stringify(old.lines)==JSON.stringify(lines);
+  if(!same&&(v.trim()||old)){if(i<0)p.objs.push(n);else v.trim()?p.objs[i]=n:p.objs.splice(i,1);commit(p,before)}
+  draw(p);
+}
+
+/* Outils */
+function redrawSel(){const old=sel;sel=[];if(old.length)pages.forEach(draw)}
+function pick(t){close();tool=t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==t));document.body.classList.toggle('hand',t=='move');$('emo').hidden=t!='emoji';if(t=='emoji')loadEmoji();redrawSel();save()}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>pick(b.dataset.t));
+for(const[id,cmd]of[['bB','bold'],['bI','italic'],['bU','underline']]){$(id).onmousedown=e=>e.preventDefault();$(id).onclick=()=>document.execCommand(cmd)}
+$('size').oninput=e=>{$('so').value=e.target.value;if(editor){editor.s=(+e.target.value*3+12)*editor.k;editor.el.style.fontSize=editor.s/editor.k+'px'}};$('q').oninput=e=>$('qo').value=e.target.value+' %';
+$('color').oninput=e=>{if(editor)editor.el.style.color=editor.c=e.target.value};
+$('color').onchange=e=>{if(editor||!sel.length)return;pages.forEach(p=>{if(!p.objs.some(o=>sel.includes(o)))return;const before=p.objs.slice();p.objs=p.objs.map(o=>{if(!sel.includes(o))return o;const n={...o,c:e.target.value};sel[sel.indexOf(o)]=n;return n});commit(p,before);draw(p)})};
+
+/* Emojis */
+const E=`😂 haha hahaha lol mdr ptdr rire ахаха хаха смех laugh
+🤣 haha lol xd mdr ржу смех rofl
+😊 sourire content улыбка радость smile
+😍 amour adore любовь обожаю love
+😘 bisou поцелуй kiss
+😉 clin wink подмигивание
+😎 cool soleil круто
+🤔 pense réfléchir думаю хм think
+😢 triste pleure грусть плачу sad cry
+😭 pleure sanglots плачу рыдаю слезы cry
+😡 colère fâché злой злюсь angry
+😱 peur choc страх шок omg
+🥳 fête anniversaire праздник party
+😴 dormir сон сплю sleep
+🤯 explose wow шок
+🙄 pff eyeroll закатываю
+😅 ouf sueur неловко
+👍 ok bien pouce супер класс good yes да
+👎 non mal плохо нет bad
+👏 bravo applaudir браво аплодисменты
+🙏 merci svp спасибо пожалуйста please
+💪 force courage сила
+👀 yeux regarde смотри глаза
+👉 ici droite сюда вправо
+👈 gauche влево
+👆 haut вверх
+👇 bas вниз
+❤️ coeur cœur amour сердце любовь heart
+💔 brisé разбитое
+🔥 feu огонь fire top
+⭐ étoile звезда star
+✨ brillant блеск magie
+✅ correct juste valider верно да check
+❌ faux erreur неверно ошибка нет
+❓ question вопрос
+❗ attention важно внимание
+⚠️ attention danger осторожно
+💡 idée идея
+📌 épingle важно pin
+📚 livre книга учеба étude
+✏️ crayon écrire писать карандаш
+🎉 bravo fête ура поздравляю
+🏆 gagné champion победа кубок
+💯 cent parfait отлично
+🇫🇷 france франция français`.split('\n').map(l=>[l.slice(0,l.indexOf(' ')),l.toLowerCase()]);
+const words=new Map(E);let loaded=false;
+async function loadEmoji(){
+  if(loaded)return;loaded=true;
+  const all=await Promise.all(['en','fr','ru','uk'].map(l=>fetch(`https://cdn.jsdelivr.net/npm/emojibase-data@15.3.2/${l}/compact.json`).then(r=>r.json()).catch(()=>(loaded=false,[]))));
+  for(const list of all)for(const e of list.sort((a,b)=>a.order-b.order))if(e.order)words.set(e.unicode,(words.get(e.unicode)||'')+' '+[e.label,...(e.tags||[])].join(' ').toLowerCase());
+  search();
+}
+function search(){
+  let q=$('es').value.trim().toLowerCase().replace(/ё/g,'е');
+  if(/^(a?ha){2,}h?$|^(ah){2,}a?$/.test(q))q='haha';if(/^(а?ха){2,}х?$|^(ах){2,}а?$/.test(q))q='хаха';
+  $('grid').replaceChildren(...[...words].filter(e=>e[1].replace(/ё/g,'е').includes(q)).slice(0,400).map(([v])=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>{emoji=v;$('emo').hidden=true;save()};return b}));
+}
+$('es').oninput=search;$('es').onfocus=e=>{e.target.value='';search()};search();
+
+/* Zoom : seulement les pages */
+function zoom(v){close();const w=$('view'),r=w.scrollTop/w.scrollHeight;$('zoom').value=v;pages.forEach(size);w.scrollTop=r*w.scrollHeight;save()}
+$('zoom').oninput=e=>zoom(e.target.value);
+addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(+$('zoom').value*(e.deltaY<0?1.1:.9))}},{passive:false});
+
+/* Langues et réglages */
+const T={
+en:'Import images|Zoom|PDF quality|Light|Medium|High|Export PDF|Brush|Eraser|Text|Hand|Circle|Arrow|Rectangle|Line|Emoji|Size|Drop your images here|Search: lol, cry, heart…',
+fr:'Importer des images|Zoom|Qualité PDF|Léger|Moyen|Haute|Exporter en PDF|Pinceau|Gomme|Texte|Main|Cercle|Flèche|Rectangle|Ligne|Emoji|Taille|Glissez vos images ici|Chercher : lol, pleure, cœur…',
+ru:'Добавить картинки|Масштаб|Качество PDF|Лёгкий|Средний|Высокий|Сохранить PDF|Кисть|Ластик|Текст|Рука|Круг|Стрелка|Прямоугольник|Линия|Эмодзи|Размер|Перетащите картинки сюда|Поиск: лол, плачу, сердце…',
+uk:'Додати зображення|Масштаб|Якість PDF|Легкий|Середній|Високий|Зберегти PDF|Пензель|Гумка|Текст|Рука|Коло|Стрілка|Прямокутник|Лінія|Емодзі|Розмір|Перетягніть зображення сюди|Пошук: лол, плачу, серце…'};
+function translate(){
+  const l=$('lang').value,t=T[l].split('|');document.documentElement.lang=l;
+  document.querySelectorAll('[data-i]').forEach(x=>x.textContent=t[x.dataset.i]+' ');
+  $('file').previousSibling.textContent='＋ '+t[0];[...$('max').options].forEach((o,i)=>o.text=t[3+i]);$('pdf').textContent='⬇ '+t[6];
+  document.querySelectorAll('[data-t]').forEach((b,i)=>b.textContent=b.textContent.split(' ')[0]+' '+t[7+i]);
+  $('empty').textContent='🖼️ '+t[17];$('es').placeholder=t[18];
+}
+const KEYS=['color','size','zoom','q','max','lang'];
+function save(){try{localStorage.plumenote=JSON.stringify({...Object.fromEntries(KEYS.map(k=>[k,$(k).value])),tool,emoji})}catch{}}
+const sys=(navigator.language||'en').slice(0,2);$('lang').value=T[sys]?sys:'en';
+try{const d=JSON.parse(localStorage.plumenote||'{}');KEYS.forEach(k=>d[k]&&($(k).value=d[k]));emoji=d.emoji||emoji;if(d.tool)tool=d.tool}catch{}
+$('so').value=$('size').value;$('qo').value=$('q').value+' %';translate();pick(tool);
+addEventListener('change',save);$('lang').onchange=()=>{translate();save()};$('ib').onclick=()=>$('info').hidden=!$('info').hidden;
+
+/* Clavier (indépendant de la disposition cyrillique) */
+addEventListener('keydown',e=>{
+  if(e.key=='Escape'){e.preventDefault();$('info').hidden=true;if(editor)close();else pick('pen');return}
+  if((e.ctrlKey||e.metaKey)&&/^(Equal|Minus|Digit0|NumpadAdd|NumpadSubtract)$/.test(e.code)){e.preventDefault();return zoom(/0/.test(e.code)?70:+$('zoom').value*(/Minus|Subtract/.test(e.code)?.9:1.1))}
+  if(editor){if(e.key=='Enter'&&(e.ctrlKey||e.metaKey))close();return}
+  if(/TEXTAREA|INPUT/.test(e.target.tagName)&&!/range|color/.test(e.target.type))return;
+  if((e.key=='Delete'||e.key=='Backspace')&&sel.length){e.preventDefault();return remove()}
+  if(!e.ctrlKey&&!e.metaKey)return;
+  const k=/^[a-z]$/i.test(e.key)?e.key.toLowerCase():e.code.replace('Key','').toLowerCase();
+  if(k=='z'){e.preventDefault();e.shiftKey?$('re').click():$('un').click()}
+  else if(k=='y'){e.preventDefault();$('re').click()}
+  else if(k=='a'){e.preventDefault();page||=pages[0];if(!page)return;pick('move');sel=page.objs.slice();draw(page)}
+  else if(k=='c'&&sel.length){e.preventDefault();clip=sel.slice();navigator.clipboard?.writeText('plumenote').catch(()=>{})}
+});
+function remove(){pages.forEach(p=>{if(!p.objs.some(o=>sel.includes(o)))return;const before=p.objs.slice();p.objs=p.objs.filter(o=>!sel.includes(o));commit(p,before);const s=sel;sel=[];draw(p);sel=s});sel=[]}
+addEventListener('paste',e=>{
+  if(editor||e.target.id=='es')return;
+  const files=[...e.clipboardData.files].filter(f=>f.type.startsWith('image/'));
+  if(files.length)return add(files.map((f,i)=>new File([f],`zz-collé-${Date.now()}-${i}.png`,{type:f.type})));
+  if(!clip.length||!page)return;
+  const before=page.objs.slice();sel=clip.map(o=>({...o,pts:o.pts.map(q=>[q[0]+25,q[1]+25,q[2]])}));clip=sel.slice();page.objs.push(...sel);commit(page,before);draw(page);
+});
+
+/* Export PDF */
+$('pdf').onclick=async()=>{
+  if(!pages.length)return;close();const b=$('pdf');b.disabled=true;
+  try{
+    let doc;
+    for(const[i,p]of pages.entries()){
+      b.textContent=`Page ${i+1} / ${pages.length}…`;
+      const k=Math.min(1,$('max').value/Math.max(p.w,p.h)),W=Math.round(p.w*k),H=Math.round(p.h*k);
+      const ink=document.createElement('canvas');ink.width=p.w;ink.height=p.h;const ix=ink.getContext('2d');p.objs.forEach(o=>paint(ix,o));
+      const out=document.createElement('canvas');out.width=W;out.height=H;const x=out.getContext('2d'),im=new Image();im.src=p.url;await im.decode();
+      x.drawImage(im,0,0,W,H);x.drawImage(ink,0,0,W,H);
+      const f=[W*.75,H*.75],or=W>H?'l':'p';
+      if(!doc)doc=new jspdf.jsPDF({unit:'pt',format:f,orientation:or,compress:true});else doc.addPage(f,or);
+      doc.addImage(out.toDataURL('image/jpeg',$('q').value/100),'JPEG',0,0,f[0],f[1]);
+      await new Promise(r=>setTimeout(r));
+    }
+    const d=new Date(),z=n=>String(n).padStart(2,'0');doc.save(`Plumenote ${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()} ${z(d.getHours())}-${z(d.getMinutes())}.pdf`);dirty=false;
+  }catch(e){alert('Export impossible : '+e.message)}
+  b.disabled=false;translate();
+};
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+</script></body></html>
